@@ -222,3 +222,16 @@ LEFT JOIN customers c ON
 c.customer_id=o.customer_id;
 
 ------------------------------------------------------------------
+
+-- Total amount spent by each customer
+
+SELECT
+c.customer_id, c.name, SUM(p.amount) as TotalAmountSpent  
+FROM customers c
+LEFT JOIN orders o ON
+c.customer_id=o.order_id
+LEFT JOIN payments p ON
+o.order_id=p.order_id
+GROUP BY c.name, c.customer_id;
+
+-----------------------------------------------------------------------
