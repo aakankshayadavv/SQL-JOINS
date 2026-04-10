@@ -1,23 +1,3 @@
-This work involves creating and querying a relational database for an e-commerce system using MySQL. The database models real-world operations such as managing customers, products, orders, and payments.
-
-The schema includes five interconnected tables: customers, products, orders, order_items, and payments, designed using primary and foreign keys to maintain data integrity and represent relationships like one-to-many and many-to-many.
-
-A dataset of 100+ records is used to simulate realistic business scenarios and enable meaningful analysis.
-
-SQL queries are written to:
-
-- Perform JOIN operations (INNER JOIN, LEFT JOIN) across multiple tables
-- Retrieve combined data such as:
-- Orders with customer details
-- Products associated with each order
-- Payments linked to customers
-- Demonstrate understanding of table relationships and structured querying
-
-
-////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-
-
 CREATE DATABASE ecommerce_db;
 USE ecommerce_db;
 
@@ -234,4 +214,122 @@ LEFT JOIN payments p ON
 o.order_id=p.order_id
 GROUP BY c.name, c.customer_id;
 
+---------------------------------------------------------
+-- Find orders with multiple products
+SELECT order_id, COUNT(product_id) as ProductCount 
+FROM order_items 
+GROUP BY order_id 
+HAVING COUNT(product_id)>1;
+
+---------------------------------------------------------
+-- Show customers who never ordered anything
+SELECT c.customer_id, c.name
+FROM customers c
+LEFT JOIN orders o ON
+c.customer_id=o.customer_id
+WHERE o.order_id IS NULL;
+
+
+------------------------------------------------------------------------
+-- -----------------------------AGGREGATE FUNCTIONS -------------------------------------
+
+-- Total number of orders
+SELECT COUNT(order_id) FROM orders;
+
+-- Total revenue generated
+SELECT SUM(amount) FROM payments;
+
+-- Average order value
+SELECT AVG(amount) FROM payments;
+
+-- Highest payment made
+SELECT MAX(amount) FROM payments;
+
+-- Lowest priced product
+SELECT MIN(amount) FROM payments;
+
+----------------------------------------------------------------------
+-- Total amount spent by each customer
+SELECT c.customer_id, c.name, SUM(amount) as TotalSpent
+FROM customers c
+LEFT JOIN orders o ON
+c.customer_id=o.customer_id
+LEFT JOIN payments p ON
+o.order_id=p.order_id
+GROUP BY c.customer_id, c.name;
+
 -----------------------------------------------------------------------
+-- Number of orders per customer
+SELECT 	c.customer_id, c.name, COUNT(order_id) as NumberOfOrders FROM customers c
+LEFT JOIN orders o ON
+c.customer_id=o.customer_id
+GROUP BY c.customer_id, c.name;
+
+--------------------------------------------------------------------
+-- Total quantity of products sold per product
+SELECT p.product_id, p.product_name, SUM(quantity) as TotalQuantitySold 
+FROM products p
+LEFT JOIN order_items oi ON
+p.product_id=oi.product_id
+GROUP BY p.product_id, p.product_name;
+
+----------------------------------------------------------------------
+ -- Revenue generated per product category
+ SELECT p.category, SUM(oi.quantity*p.price) as TotalRevenue FROM products p
+ LEFT JOIN order_items oi ON
+ p.product_id=oi.product_id
+ GROUP BY p.category;
+ 
+ ---------------------------------------------------------------------
+-- Average spending per customer
+SELECT c.customer_id,c.name, AVG(OrderTotal) as AverageSpending FROM customers c
+LEFT JOIN
+	(SELECT o.order_id, o.customer_id, SUM(p.amount) AS OrderTotal 
+	FROM orders o
+	INNER JOIN payments p ON
+	o.order_id=p.order_id
+	GROUP BY o.order_id,o.customer_id)as s
+ON c.customer_id=s.customer_id
+GROUP BY c.customer_id,c.name;
+
+-----------------------------------------------------------------------------------------------
+-- Top 5 customers by total spending
+SELECT c.customer_id, c.name, SUM(oi.quantity*p.price) as TotalSpent
+FROM customers c 
+INNER JOIN orders o ON
+c.customer_id=o.customer_id
+INNER JOIN order_items oi ON
+ oi.order_id=o.order_id
+ INNER JOIN products p ON
+ p.product_id=oi.product_id
+ GROUP BY c.customer_id, c.name
+ ORDER BY SUM(oi.quantity*p.price) DESC
+ LIMIT 5;
+
+ ----------------------------------------------------------------------------------------------
+ -- Customers who spent more than 50,000
+SELECT c.customer_id, c.name, SUM(oi.quantity*p.price) as TotalSpent
+FROM customers c 
+INNER JOIN orders o ON
+c.customer_id=o.customer_id
+INNER JOIN order_items oi ON
+ oi.order_id=o.order_id
+ INNER JOIN products p ON
+ p.product_id=oi.product_id
+ GROUP BY c.customer_id, c.name
+ HAVING TotalSpent>50000;
+ --------------------------------------------------------------------------------------------
+  -- Average order value per city
+SELECT c.city,AVG(TotalValue) FROM customers c
+INNER JOIN
+	(SELECT o.order_id, o.customer_id,SUM(oi.quantity*p.price) as TotalValue
+	FROM orders o
+	INNER JOIN order_items oi ON
+	o.order_id=oi.order_id
+	INNER JOIN products p ON
+	oi.product_id=p.product_id
+	GROUP BY o.order_id, o.customer_id) t
+ON c.customer_id=t.customer_id
+GROUP BY c.city;
+
+----------------------------------------------------------------------------------------------
